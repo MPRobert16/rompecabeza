@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Rompecabezas sorpresa para pechocha 💖</title>
+
+  <style>
+    :root{
+      --card: #ffffff;
+      --accent: #ff8fb1;
+      --muted: #6b7280;
+    }
+    body{
+      margin:0;
+      min-height:100vh;
+      background:linear-gradient(180deg,#fdf6ff 0%, #ffeef5 100%);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:20px;
+      font-family:Inter, sans-serif;
+      position:relative;
+    }
+    .app{
+      width:100%;
+      max-width:960px;
+      background:var(--card);
+      border-radius:14px;
+      padding:22px;
+      box-shadow:0 8px 30px rgba(11,18,32,0.06);
+      text-align:center;
+    }
+    h1{margin:0 0 10px}
+    .board{
+      width:520px;height:520px;
+      margin:25px auto 0;
+      border-radius:10px;
+      padding:12px;
+      display:grid;
+      place-items:center;
+      border:1px solid rgba(11,18,32,0.05);
+      background:#fff;
+    }
+    .grid{
+      width:100%;height:100%;
+      display:grid;
+      border-radius:8px;
+      overflow:hidden;
+    }
+    .tile{
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-weight:700;
+      user-select:none;
+      cursor:pointer;
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+      border-radius:6px;
+    }
+    .tile:hover{
+      transform: scale(1.05);
+      box-shadow:0 8px 20px rgba(255,143,177,0.4);
+    }
+    .tile.empty{
+      background:none!important;
+      cursor:default;
+      transform:none;
+      box-shadow:none;
+    }
+
+    /* Overlay de victoria */
+    .overlay{
+      position:fixed; inset:0;
+      display:none;
+      align-items:center;
+      justify-content:center;
+      background:rgba(11,18,32,0.25);
+    }
+    .overlay.show{display:flex}
+    .modal{
+      background:white;
+      padding:28px;
+      border-radius:12px;
+      text-align:center;
+      box-shadow:0 12px 40px rgba(11,18,32,0.1);
+      animation: popup 0.5s ease forwards;
+    }
+    @keyframes popup{
+      0%{transform: scale(0.5); opacity:0;}
+      100%{transform: scale(1); opacity:1;}
+    }
+    .modal h2{color:var(--accent)}
+    .heart{font-size:48px; animation: beat 1s infinite;}
+    @keyframes beat{
+      0%,100%{transform: scale(1);}
+      50%{transform: scale(1.3);}
+    }
+
+    /* Botón secreto */
+    #solveBtn{
+      position:absolute;
+      bottom:10px;
+      right:10px;
+      width:40px;
+      height:40px;
+      opacity:0; /* invisible */
+      cursor:pointer;
+      border:none;
+      background:red;
+      z-index:10;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app">
+    <h1>Rompecabezas sorpresa para <strong>pechocha 💖</strong></h1>
+
+    <!-- Tablero -->
+    <div class="board">
+      <div id="grid" class="grid"></div>
+    </div>
+  </div>
+
+  <!-- Mensaje de victoria -->
+  <div id="overlay" class="overlay">
+    <div class="modal">
+      <div class="heart">💖</div>
+      <h2>¡Lo lograste, mi vida, eres muy pro
+      !</h2>
+      <p id="finalMsg">Te amo mushisisisimom con todo mi corazón 💖</p>
+      <button onclick="overlay.classList.remove('show')">Cerrar</button>
+    </div>
+  </div>
+
+  <!-- Botón secreto -->
+  <button id="solveBtn">!</button>
+
+  <script>
+    const N = 5; // tamaño del rompecabezas 5x5
+    const imageURL = "imagen.jpg"; // tu propia foto
+
+    const gridEl = document.getElementById('grid');
+    const overlay = document.getElementById('overlay');
+    const solveBtn = document.getElementById('solveBtn');
+
+    let tiles = [];
+    const emptyIndex = N*N - 1;
+
+    function buildGrid(){
+      gridEl.innerHTML = '';
+      gridEl.style.gridTemplateRows = `repeat(${N},1fr)`;
+      gridEl.style.gridTemplateColumns = `repeat(${N},1fr)`;
+
+      tiles = [];
+      for(let i=0;i<N*N;i++) tiles.push(i);
+
+      for(let pos=0; pos<N*N; pos++){
+        const div = document.createElement('div');
+        div.className = 'tile';
+        div.dataset.pos = pos;
+
+        if(pos === emptyIndex){
+          div.classList.add('empty');
+        } else {
+          const row = Math.floor(pos/N);
+          const col = pos % N;
+          div.style.backgroundImage = `url(${imageURL})`;
+          div.style.backgroundSize = `${N*100}% ${N*100}%`;
+          div.style.backgroundPosition = `${(col/(N-1))*100}% ${(row/(N-1))*100}%`;
+        }
+
+        div.addEventListener('click', tileClick);
+        gridEl.appendChild(div);
+      }
+    }
+
+    function tileClick(e){
+      const children = Array.from(gridEl.children);
+      const pos = children.indexOf(e.currentTarget);
+      const emptyPos = tiles.indexOf(emptyIndex);
+
+      if(canMove(pos, emptyPos)){
+        swap(pos, emptyPos);
+        renderTiles();
+        if(isSolved()) overlay.classList.add("show");
+      }
+    }
+
+    function canMove(pos, emptyPos){
+      const r1 = Math.floor(pos/N), c1 = pos%N;
+      const r2 = Math.floor(emptyPos/N), c2 = emptyPos%N;
+      return Math.abs(r1-r2)+Math.abs(c1-c2) === 1;
+    }
+
+    function swap(a,b){
+      const t = tiles[a]; tiles[a]=tiles[b]; tiles[b]=t;
+    }
+
+    function renderTiles(){
+      const children = gridEl.children;
+      for(let pos=0; pos<children.length; pos++){
+        const el = children[pos];
+        const pieceIndex = tiles[pos];
+
+        if(pieceIndex === emptyIndex){
+          el.classList.add('empty');
+          el.style.backgroundImage = 'none';
+        } else {
+          const row = Math.floor(pieceIndex/N);
+          const col = pieceIndex % N;
+          el.classList.remove('empty');
+          el.style.backgroundImage = `url(${imageURL})`;
+          el.style.backgroundSize = `${N*100}% ${N*100}%`;
+          el.style.backgroundPosition = `${(col/(N-1))*100}% ${(row/(N-1))*100}%`;
+        }
+      }
+    }
+
+    function shuffle(times=200){
+      for(let i=0;i<times;i++){
+        const emptyPos = tiles.indexOf(emptyIndex);
+        const r = Math.floor(emptyPos/N), c = emptyPos%N;
+        const moves = [];
+        if(r>0) moves.push(emptyPos-N);
+        if(r<N-1) moves.push(emptyPos+N);
+        if(c>0) moves.push(emptyPos-1);
+        if(c<N-1) moves.push(emptyPos+1);
+        swap(emptyPos, moves[Math.floor(Math.random()*moves.length)]);
+      }
+      renderTiles();
+    }
+
+    function isSolved(){
+      for(let i=0;i<N*N;i++){
+        if(tiles[i]!==i) return false;
+      }
+      return true;
+    }
+
+    // Botón secreto: arma todo de una
+    solveBtn.addEventListener('click', ()=>{
+      for(let i=0;i<tiles.length;i++) tiles[i]=i;
+      renderTiles();
+      overlay.classList.add("show");
+    });
+
+    buildGrid();
+    setTimeout(()=>shuffle(),150);
+  </script>
+
+</body>
+</html>
